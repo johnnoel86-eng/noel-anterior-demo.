@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Digitizing a Prior-Auth Policy into Structured Clinical Reasoning — Noel Pallekonda, MD MPH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0d0f12;
+    --ink-2:#14171c;
+    --panel:#171b21;
+    --line:#262c34;
+    --paper:#ece5d8;
+    --paper-dim:#a7a395;
+    --paper-faint:#6f6e64;
+    --teal:#5fd0bb;      /* approve / structured */
+    --amber:#e6b15e;     /* escalate / human-in-loop */
+    --coral:#e57a6e;     /* deny / failure */
+    --violet:#9aa6f2;    /* ai layer */
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--ink);color:var(--paper);
+    font-family:"Newsreader",Georgia,serif;font-size:18px;line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 500px at 78% -8%, rgba(95,208,187,.10), transparent 60%),
+      radial-gradient(700px 460px at -6% 18%, rgba(154,166,242,.08), transparent 55%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:64px 30px 100px}
+  .reveal{opacity:0;transform:translateY(14px);animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .d1{animation-delay:.05s}.d2{animation-delay:.16s}.d3{animation-delay:.28s}.d4{animation-delay:.4s}
+
+  /* header */
+  .kicker{font-family:"JetBrains Mono",monospace;font-size:11.5px;letter-spacing:.32em;
+    text-transform:uppercase;color:var(--teal);margin:0 0 22px}
+  h1{font-family:"Fraunces",serif;font-weight:500;font-size:clamp(30px,5.4vw,50px);
+    line-height:1.05;letter-spacing:-.015em;margin:0 0 20px}
+  h1 em{font-style:italic;color:var(--paper)}
+  .lede{font-size:20px;color:var(--paper-dim);max-width:62ch;margin:0 0 26px}
+  .byline{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline;
+    font-family:"JetBrains Mono",monospace;font-size:12.5px;color:var(--paper-faint);
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin:30px 0 0}
+  .byline b{color:var(--paper);font-weight:500}
+
+  h2{font-family:"Fraunces",serif;font-weight:500;font-size:26px;letter-spacing:-.01em;
+    margin:64px 0 6px;display:flex;align-items:baseline;gap:14px}
+  h2 .num{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--teal);
+    font-weight:400;letter-spacing:.05em}
+  .sub{color:var(--paper-faint);font-style:italic;margin:0 0 22px;font-size:16px}
+  h3{font-family:"Fraunces",serif;font-weight:500;font-size:18px;margin:30px 0 8px;color:var(--paper)}
+  p{margin:0 0 16px}
+  strong{color:#fff;font-weight:600}
+  a{color:var(--teal);text-decoration:none;border-bottom:1px solid rgba(95,208,187,.35)}
+
+  .note{font-size:14px;color:var(--paper-faint);font-style:italic;
+    border-left:2px solid var(--line);padding-left:14px;margin:18px 0}
+
+  /* policy prose card */
+  .prose-card{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;
+    padding:24px 26px;margin:22px 0;font-size:16px;color:var(--paper-dim);position:relative}
+  .prose-card .tag{position:absolute;top:-10px;left:18px;background:var(--ink);
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--paper-faint);padding:2px 9px;border:1px solid var(--line);border-radius:20px}
+  .prose-card ol{margin:8px 0 0;padding-left:20px}
+  .prose-card li{margin:7px 0}
+
+  /* code / logic block */
+  pre{background:#0a0c0f;border:1px solid var(--line);border-left:3px solid var(--teal);
+    border-radius:10px;padding:22px 22px;overflow-x:auto;margin:20px 0;
+    font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.85;color:#c8d0d8}
+  pre .c{color:var(--paper-faint)}            /* comment */
+  pre .k{color:var(--violet)}                 /* keyword */
+  pre .ok{color:var(--teal)}                  /* approve */
+  pre .esc{color:var(--amber)}                /* escalate */
+  pre .no{color:var(--coral)}                 /* deny */
+  pre .id{color:#7fb2d6}                       /* criteria id */
+  pre .src{color:var(--paper-faint);font-style:normal}
+
+  /* decision flow */
+  .flow{margin:26px 0;border:1px solid var(--line);border-radius:12px;background:var(--ink-2);padding:26px 22px}
+  .node{font-family:"JetBrains Mono",monospace;font-size:12.5px;border-radius:9px;padding:11px 14px;
+    border:1px solid var(--line);background:#0e1116;display:inline-block}
+  .row{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+  .arrow{color:var(--paper-faint);font-family:"JetBrains Mono",monospace;font-size:12px}
+  .pill{font-family:"JetBrains Mono",monospace;font-size:11.5px;padding:7px 12px;border-radius:30px;font-weight:500}
+  .p-ok{background:rgba(95,208,187,.13);color:var(--teal);border:1px solid rgba(95,208,187,.4)}
+  .p-esc{background:rgba(230,177,94,.12);color:var(--amber);border:1px solid rgba(230,177,94,.4)}
+  .p-no{background:rgba(229,122,110,.12);color:var(--coral);border:1px solid rgba(229,122,110,.4)}
+  .branch{margin-left:26px;padding-left:22px;border-left:1px dashed var(--line)}
+
+  /* tables */
+  table{width:100%;border-collapse:collapse;margin:20px 0;font-size:15px}
+  th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--paper-faint);font-weight:400}
+  td:first-child{color:#fff;font-weight:500;width:30%}
+  td .why{color:var(--paper-faint);display:block;font-size:13.5px;font-style:italic;margin-top:4px}
+
+  /* ai layer cards */
+  .ai-grid{display:grid;gap:14px;margin:22px 0}
+  .ai-card{background:var(--ink-2);border:1px solid var(--line);border-radius:11px;padding:20px 22px}
+  .ai-card .lbl{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--violet);margin:0 0 8px}
+  .ai-card p{margin:0;font-size:15.5px;color:var(--paper-dim)}
+  .ai-card p strong{color:var(--paper)}
+
+  .fail li{margin:10px 0}
+  .fail b{color:var(--coral);font-family:"JetBrains Mono",monospace;font-size:13.5px;font-weight:500}
+
+  .closer{margin-top:64px;padding:30px 0 0;border-top:1px solid var(--line)}
+  .closer p{font-size:19px;color:var(--paper);font-style:italic;max-width:60ch}
+  footer{margin-top:46px;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--paper-faint);
+    display:flex;flex-wrap:wrap;gap:8px 20px;border-top:1px solid var(--line);padding-top:20px}
+  footer b{color:var(--paper)}
+  ::selection{background:rgba(95,208,187,.3);color:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="kicker reveal d1">Working demo · clinical policy digitization</p>
+  <h1 class="reveal d1">From clinical policy prose to <em>structured, deployable reasoning</em></h1>
+  <p class="lede reveal d2">A self-initiated walkthrough of the exact loop the Clinical&nbsp;AI role runs: take a messy prior-authorization policy, turn it into machine-checkable logic, stress-test it for the places it breaks, and decide where a model can act alone and where a clinician has to stay in the loop.</p>
+  <div class="byline reveal d2">
+    <span><b>Noel Pallekonda, MD, MPH</b></span>
+    <span>Health Policy &amp; Management, NYU</span>
+    <span>Co-founder, DoxiHealth</span>
+  </div>
+
+  <!-- 1 -->
+  <h2 class="reveal d3"><span class="num">01</span> The input</h2>
+  <p class="sub reveal d3">What the policy actually looks like before anyone structures it.</p>
+  <p>Below is a representative advanced-imaging policy for an <strong>MRI of the lumbar spine</strong>, written the way these criteria usually arrive: prose, implicit clinical assumptions, and a hierarchy that isn't spelled out. (Illustrative, synthesized from standard appropriateness criteria — not any payer's verbatim text.)</p>
+  <div class="prose-card">
+    <span class="tag">source policy · prose</span>
+    <ol>
+      <li>Covered for low back pain when clinically indicated and other criteria are met.</li>
+      <li>Requires a documented trial of at least six weeks of conservative therapy (e.g., physical therapy, activity modification, and/or pharmacologic management) without adequate improvement.</li>
+      <li>The six-week trial is <em>not</em> required when red-flag features are present: signs of cauda equina syndrome, progressive neurologic deficit, suspected malignancy, suspected spinal infection, or significant trauma with concern for fracture.</li>
+      <li>Not indicated when an MRI of the same region was performed within the prior 12 months, unless there is a new or progressive neurologic finding.</li>
+    </ol>
+  </div>
+  <p class="note">Four sentences. Inside them: an override rule, a temporal threshold, an exception-to-an-exclusion, and at least one term ("conservative therapy") that assumes the reader already knows what counts.</p>
+
+  <!-- 2 -->
+  <h2><span class="num">02</span> The structured representation</h2>
+  <p class="sub">Atomic, checkable criteria — each grounded to the sentence it came from — plus the rule precedence the prose only implies.</p>
+  <p>The goal isn't to paraphrase the policy. It's to decompose it into conditions a system can evaluate against a chart, with the <strong>override and exception logic made explicit</strong> rather than buried in word order.</p>
+  <pre><span class="c"># POLICY: Advanced Imaging — MRI Lumbar Spine  (illustrative)</span>
+<span class="c"># DECISION ∈ { <span class="ok">APPROVE</span> | <span class="no">DENY</span> | <span class="esc">ROUTE_TO_CLINICIAN</span> }</span>
+
+<span class="id">C1</span>  indication.low_back_pain              = true                  <span class="src">[src §1]</span>
+<span class="id">C2</span>  red_flag.any = <span class="k">OR</span>( cauda_equina_signs,
+                    progressive_neuro_deficit,
+                    suspected_malignancy,
+                    suspected_infection,
+                    trauma_fracture_concern )                       <span class="src">[src §3]</span>
+<span class="id">C3</span>  conservative_tx.duration_weeks        &gt;= 6                    <span class="src">[src §2]</span>
+<span class="id">C4</span>  conservative_tx.documented            = true                  <span class="src">[src §2]</span>
+<span class="id">C5</span>  prior_mri_same_region.within_12mo     = true                  <span class="src">[src §4]</span>
+<span class="id">C6</span>  new_or_progressive_neuro_finding      = true                  <span class="src">[src §4]</span>
+
+<span class="c"># precedence matters — evaluate top-down, short-circuit on match</span>
+<span class="k">R1</span> override : <span class="k">IF</span> C2                         <span class="k">THEN</span> <span class="ok">APPROVE</span> (expedited; skip C3,C4)
+<span class="k">R2</span> repeat   : <span class="k">IF</span> C5 <span class="k">AND NOT</span> C6              <span class="k">THEN</span> <span class="no">DENY</span> (recent imaging, no new finding)
+<span class="k">R3</span> standard : <span class="k">IF</span> C1 <span class="k">AND</span> C3 <span class="k">AND</span> C4           <span class="k">THEN</span> <span class="ok">APPROVE</span>
+<span class="k">R4</span> gap      : <span class="k">IF</span> C1 <span class="k">AND NOT</span> C4              <span class="k">THEN</span> <span class="esc">ROUTE_TO_CLINICIAN</span> (care undocumented)
+<span class="k">R5</span> trial    : <span class="k">IF</span> C1 <span class="k">AND</span> C4 <span class="k">AND</span> C3&lt;6w <span class="k">AND NOT</span> C2  <span class="k">THEN</span> <span class="no">DENY</span> (insufficient trial)</pre>
+  <p class="note">Note what R1 does: a red flag <em>short-circuits</em> the six-week requirement. Flatten that into a single "all criteria must be true" gate and the system denies imaging to a possible cauda equina patient. That single ordering decision is a patient-safety decision.</p>
+
+  <!-- 3 -->
+  <h2><span class="num">03</span> The reasoning graph</h2>
+  <p class="sub">The same logic as a decision flow, with three terminal states — not two.</p>
+  <p>Most automation frames this as approve-or-deny. The third state, <strong>route to a clinician</strong>, is where responsible deployment actually lives: it's the system admitting where it shouldn't decide alone.</p>
+  <div class="flow">
+    <div class="row"><span class="node">Request: MRI L-spine</span><span class="arrow">→</span><span class="node">C2 · red flag present?</span></div>
+    <div class="branch">
+      <div class="row"><span class="arrow">├ yes →</span><span class="pill p-ok">APPROVE · expedited</span><span class="arrow" style="color:var(--paper-faint)">override (R1)</span></div>
+      <div class="row"><span class="arrow">└ no →</span><span class="node">C5 · MRI same region &lt;12mo?</span></div>
+      <div class="branch">
+        <div class="row"><span class="arrow">├ yes + no new finding →</span><span class="pill p-no">DENY</span><span class="arrow" style="color:var(--paper-faint)">R2</span></div>
+        <div class="row"><span class="arrow">└ no →</span><span class="node">C4 · conservative care documented?</span></div>
+        <div class="branch">
+          <div class="row"><span class="arrow">├ no →</span><span class="pill p-esc">ROUTE TO CLINICIAN</span><span class="arrow" style="color:var(--paper-faint)">R4 · don't auto-deny</span></div>
+          <div class="row"><span class="arrow">└ yes →</span><span class="node">C3 · ≥ 6 weeks?</span></div>
+          <div class="branch">
+            <div class="row"><span class="arrow">├ yes →</span><span class="pill p-ok">APPROVE</span><span class="arrow" style="color:var(--paper-faint)">R3</span></div>
+            <div class="row"><span class="arrow">└ no →</span><span class="pill p-no">DENY</span><span class="arrow" style="color:var(--paper-faint)">R5 · insufficient trial</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <h2><span class="num">04</span> Where it breaks — the clinician's read</h2>
+  <p class="sub">The value of a medical eye isn't structuring the easy 80%. It's catching the cases that quietly produce a wrong, sometimes unsafe, decision.</p>
+  <table>
+    <thead><tr><th>Edge case</th><th>Why it breaks a naive system</th></tr></thead>
+    <tbody>
+      <tr><td>Red-flag override precedence</td><td>A flat AND-gate denies a cauda equina patient for not finishing six weeks of PT. The override must short-circuit <em>before</em> the trial check.<span class="why">Handled by R1 ordering. Highest-severity gap in the whole policy.</span></td></tr>
+      <tr><td>"Conservative therapy" is undefined</td><td>Does NSAIDs alone count, or is supervised PT required? The policy assumes shared clinical knowledge. A model will silently pick one reading.<span class="why">Flag as an ambiguity for policy clarification; until resolved, route borderline cases rather than guess.</span></td></tr>
+      <tr><td>Temporal semantics of "six weeks"</td><td>Six continuous weeks? Cumulative? Within what lookback? "≥6 weeks" hides at least three different rules.<span class="why">Model duration explicitly; don't let the extractor collapse it to a single number.</span></td></tr>
+      <tr><td>Documented vs. clinically true</td><td>Care may have happened but not been charted. Auto-denying on a documentation gap converts a charting problem into a denied-care problem.<span class="why">R4 routes to a human instead of denying — the asymmetric-risk choice.</span></td></tr>
+      <tr><td>Exception-to-an-exclusion</td><td>"No repeat MRI within 12 months" <em>unless</em> a new neuro finding. Drop the unless-clause and you deny imaging to a deteriorating patient.<span class="why">C6 carves the exception back out; tested explicitly.</span></td></tr>
+      <tr><td>Negation / double-negation</td><td>"Conservative therapy without adequate improvement" — approval requires therapy <em>tried</em> AND <em>failed</em>. Models routinely flip one of the two.<span class="why">Decompose into two separate conditions, not one phrase.</span></td></tr>
+    </tbody>
+  </table>
+
+  <!-- 5 -->
+  <h2><span class="num">05</span> The AI layer</h2>
+  <p class="sub">How I'd actually build, validate, and safely ship this with a generative model — not just diagram it by hand.</p>
+
+  <div class="ai-grid">
+    <div class="ai-card">
+      <p class="lbl">Extraction</p>
+      <p><strong>Schema-constrained generation, not free text.</strong> Force the model to emit criteria into a fixed JSON schema (id, type, operator, threshold, source_span) rather than prose. Every criterion must carry the exact source sentence it was grounded in — no citation, no node. That single constraint kills most hallucinated criteria, because an ungrounded rule literally can't be represented.</p>
+    </div>
+    <div class="ai-card">
+      <p class="lbl">Validation &amp; QA</p>
+      <p><strong>Three passes.</strong> (1) <em>Structural lint</em>: no orphan criteria, every path terminates in a decision, precedence is total. (2) <em>Faithfulness</em>: a second model checks each structured criterion against its cited span and flags drift. (3) <em>Behavioral</em>: run the logic against a clinician-adjudicated gold set of real-shaped cases plus an adversarial suite built from Section 4's edge cases.</p>
+    </div>
+    <div class="ai-card">
+      <p class="lbl">Confidence &amp; the human in the loop</p>
+      <p><strong>Abstention is a feature.</strong> Route to a clinician when the source is ambiguous, extraction confidence is low, the case lands on a known edge condition, or a safety-critical flag is in play. The metric that matters isn't "how often does it decide" — it's "how often does it decide <em>and turn out wrong</em> after correctly keeping the easy cases."</p>
+    </div>
+  </div>
+
+  <h3>Where LLMs specifically fail on clinical policy</h3>
+  <ul class="fail">
+    <li><b>Negation &amp; double-negation</b>: "not unresponsive to therapy" is a coin-flip for most models; clinical policy is full of it.</li>
+    <li><b>Numeric &amp; temporal thresholds</b>: "≥6 weeks," "within 12 months," "two prior agents" get approximated or dropped when buried in prose.</li>
+    <li><b>Implicit clinical knowledge</b>: "red flags," "conservative therapy," "equivalent agent" assume a clinician reader. The model fills the gap silently and confidently.</li>
+    <li><b>Precedence flattening</b>: overrides and exceptions get collapsed into a single AND, erasing the exact hierarchy that protects patients.</li>
+    <li><b>Inclusion vs. exclusion drift</b>: a criterion that should gate <em>out</em> gets encoded as one that gates <em>in</em>.</li>
+  </ul>
+
+  <h3>Evaluation, weighted for clinical reality</h3>
+  <p>The pressure to ship this fast is real: CMS-0057-F is pushing health plans onto far shorter prior-auth turnaround times, which is exactly why getting the automation <em>safe</em>, not just quick, is the whole game. And in utilization management the two errors are not equal. A <strong>false denial</strong> withholds indicated care, drives appeals, and harms the member; a <strong>false approval</strong> mostly costs money. So the eval can't optimize raw accuracy. It has to weight false-negatives (improper denials) more heavily and track them as a first-class metric, alongside source-faithfulness rate, edge-case coverage, and abstention rate. A system that is 96% accurate but wrong in the dangerous direction is worse than one that defers more often and is safe when it acts.</p>
+
+  <!-- close -->
+  <div class="closer">
+    <p>One policy, four sentences, and the work splits cleanly into three things: the clinical judgment to know where it breaks, the structure to make it computable, and the AI discipline to ship it without trusting it blindly. That intersection is the whole job, and it's the one I want.</p>
+  </div>
+
+  <footer>
+    <span><b>Noel Pallekonda, MD, MPH</b></span>
+    <span>johnnoel86@gmail.com</span>
+    <span>Built as a demonstration for the Clinical AI role at Anterior</span>
+  </footer>
+
+</div>
+<script>
+  // gentle staggered reveal for sections below the fold
+  const io=new IntersectionObserver((es)=>{es.forEach(e=>{if(e.isIntersecting){e.target.style.animation="rise .7s cubic-bezier(.2,.7,.2,1) forwards";io.unobserve(e.target)}})},{threshold:.12});
+  document.querySelectorAll("h2,.prose-card,pre,.flow,table,.ai-grid,.fail,.closer").forEach(el=>{el.style.opacity="0";el.style.transform="translateY(14px)";io.observe(el)});
+</script>
+</body>
+</html>
